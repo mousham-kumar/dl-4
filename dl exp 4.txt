@@ -1,0 +1,74 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Dropout
+
+train_df = pd.read_csv('/content/sample_data/california_housing_train.csv')
+test_df = pd.read_csv('/content/sample_data/california_housing_test.csv')
+
+df = pd.concat([train_df, test_df], ignore_index=True)
+
+print("Dataset Shape:", df.shape)
+print(df.head())
+
+plt.figure(figsize=(7,5))
+sns.histplot(df["median_house_value"], kde=True)
+plt.title("House Price Distribution")
+plt.xlabel("Price")
+plt.ylabel("Count")
+plt.show()
+
+X = df.drop("median_house_value", axis=1)
+y = df["median_house_value"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+model = Sequential()
+
+model.add(Dense(64, activation='relu', input_dim=X_train.shape[1]))
+model.add(Dropout(0.2))
+model.add(Dense(32, activation='relu'))
+model.add(Dense(1))   # Output Layer
+
+model.compile(
+    optimizer='adam',
+    loss='mse',
+    metrics=['mae']
+)
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=5,
+    batch_size=16,
+    validation_split=0.2,
+    verbose=1
+)
+
+loss, mae = model.evaluate(X_test, y_test)
+
+print("Mean Absolute Error:", mae)
+
+plt.figure(figsize=(5,5))
+
+plt.plot(history.history['loss'], label="Training Loss")
+plt.plot(history.history['val_loss'], label="Validation Loss")
+
+plt.xlabel("Epochs")
+plt.ylabel("MSE Loss")
+plt.title("Training vs Validation Loss")
+
+plt.legend()
+plt.show()s
